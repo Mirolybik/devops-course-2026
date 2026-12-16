@@ -1,0 +1,6 @@
+---
+app_image: "ghcr.io/mirolybik/devops-course-2026"
+app_tag: "0e7d2b8f4c1a9d3e6b0f5c8a2d7e4b1f9c6a3d0e"
+app_container_name: "devops-ci-app"
+app_host_port: 5000
+app_internal_port: 5000

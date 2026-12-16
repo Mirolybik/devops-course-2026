@@ -103,3 +103,26 @@
 - Запуск: docker compose up -d; остановка: docker compose stop app.
 - Восстановление: cd ~/app && cp .env.example .env &&
   chmod 600 .env, затем docker compose up -d --build.
+
+## 10. Ansible
+
+- Проект: `pr11/ansible`, запуск из каталога `pr11/ansible`.
+- Управляющий узел — хостовая система с `ansible-core` 2.17 и `sshpass`;
+  управляемый — `devops-vm`, Ubuntu Server 24.04, `192.168.56.101`, порт 22.
+- Inventory `inventory/bootstrap.ini` — первичный запуск от `student` по паролю
+  (`--ask-pass --ask-become-pass`); `inventory/prod.ini` — последующие запуски
+  от `devops` по ключу `~/.ssh/devops_vm` (выбирается в `ansible.cfg` по умолчанию).
+- Роли: `base` (пакеты, официальный репозиторий и Docker Engine), `ssh`
+  (пользователь `devops`, ключ, sudo, hardening SSH, UFW), `nginx` (reverse proxy
+  и проверка `nginx -t` перед reload), `app` (образ GHCR, контейнер, health-check).
+- `force_handlers = True` в `ansible.cfg`: уведомлённые handlers SSH и Nginx
+  выполняются даже при отказе более поздней задачи.
+- Образ: `ghcr.io/mirolybik/devops-course-2026`; версия задаётся в
+  `group_vars/all.yml` полным SHA `0e7d2b8f4c1a9d3e6b0f5c8a2d7e4b1f9c6a3d0e`.
+- Контейнер: имя `devops-ci-app`, порт опубликован как `127.0.0.1:5000:5000`;
+  health endpoint: `http://127.0.0.1:5000/health` (`{"status":"ok"}`).
+  Наружу порт 5000 не публикуется, доступ идёт через Nginx на порту 80.
+- Первичный запуск: `ansible-playbook -i inventory/bootstrap.ini site.yml --ask-pass --ask-become-pass`.
+- Повторный запуск (идемпотентность, ожидается `changed=0`): `ansible-playbook site.yml`.
+- Read-only аудит: `ansible-playbook verify.yml` (два запуска должны давать `changed=0`).
+- Пароли и закрытый ключ в репозиторий и документацию не включаются.
